@@ -1,19 +1,26 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms'; // <-- IMPORTANTE PARA EL BUSCADOR
 import { VentaService, VentaDTO, DetalleVentaDTO } from '../../services/venta';
 import { PerfumeService } from '../../perfume'; 
 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule], // <-- FormsModule agregado
   templateUrl: './pos.html',
   styleUrls: ['./pos.css']
 })
 export class PosComponent implements OnInit {
   
   perfumesDisponibles: any[] = []; 
+  perfumesFiltrados: any[] = []; // Lista que se muestra en pantalla
   carrito: any[] = []; 
+
+  // Variables para el buscador y filtro de categorías
+  terminoBusqueda: string = '';
+  categoriaSeleccionada: string = 'Todas';
+
   metodoPagoSeleccionado: string = 'Efectivo';
   metodosPago: string[] = ['Efectivo', 'Yape', 'Plin', 'Transferencia', 'Tarjeta'];
   totalCalculado: number = 0;
@@ -33,12 +40,37 @@ export class PosComponent implements OnInit {
       next: (datos) => {
         console.log("Perfumes recibidos en el POS:", datos);
         this.perfumesDisponibles = datos;
+        this.filtrarCatalogo(); // Inicializa la lista filtrada
         this.cdr.detectChanges(); // Forzar la detección de cambios
       },
       error: (err) => {
         console.error('Error al conectar POS con la base de datos', err);
       }
     });
+  }
+
+  // Filtra por texto (nombre, marca o categoría) y por botón de categoría
+  filtrarCatalogo(): void {
+    const termino = this.terminoBusqueda.toLowerCase().trim();
+
+    this.perfumesFiltrados = this.perfumesDisponibles.filter(perfume => {
+      const coincideTexto =
+        !termino ||
+        (perfume.nombre && perfume.nombre.toLowerCase().includes(termino)) ||
+        (perfume.marca && perfume.marca.toLowerCase().includes(termino)) ||
+        (perfume.categoria && perfume.categoria.toLowerCase().includes(termino));
+
+      const coincideCategoria =
+        this.categoriaSeleccionada === 'Todas' ||
+        (perfume.categoria && perfume.categoria.toLowerCase() === this.categoriaSeleccionada.toLowerCase());
+
+      return coincideTexto && coincideCategoria;
+    });
+  }
+
+  seleccionarCategoria(categoria: string): void {
+    this.categoriaSeleccionada = categoria;
+    this.filtrarCatalogo();
   }
 
   agregarAlCarrito(perfume: any): void {

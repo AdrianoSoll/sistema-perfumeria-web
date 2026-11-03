@@ -224,6 +224,28 @@
   color: var(--ink);
 }
 
+.input-suffix-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-suffix {
+  padding-right: 45px; /* Espacio para que el número no choque con "ml" */
+}
+
+.input-suffix {
+  position: absolute;
+  right: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  pointer-events: none; /* Permite hacer clic a través del texto */
+  background: var(--mist);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
 /* ---------- TABLES ---------- */
 .table-responsive {
   overflow-x: auto;

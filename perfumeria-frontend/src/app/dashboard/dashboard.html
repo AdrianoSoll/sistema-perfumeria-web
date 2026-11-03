@@ -52,9 +52,21 @@
           <div class="form-grid">
             <input type="text" [(ngModel)]="nuevoPerfume.nombre" class="input-field" placeholder="Nombre">
             <input type="text" [(ngModel)]="nuevoPerfume.marca" class="input-field" placeholder="Marca">
-            <!-- <-- AÑADIDO: Input de Categoría -->
-            <input type="text" [(ngModel)]="nuevoPerfume.categoria" class="input-field" placeholder="Categoría"> 
-            <input type="text" [(ngModel)]="nuevoPerfume.presentacion" class="input-field" placeholder="Presentación (Ej: 100ml)">
+            
+            <!-- Selector de Categoría con las 3 opciones -->
+            <select [(ngModel)]="nuevoPerfume.categoria" class="input-field">
+              <option value="" disabled selected>Seleccionar Categoría</option>
+              <option value="Árabe">Árabe</option>
+              <option value="Diseñador">Diseñador</option>
+              <option value="Nicho">Nicho</option>
+            </select>
+
+            <!-- Campo de Presentación numérico con sufijo "ml" fijo -->
+            <div class="input-suffix-wrapper">
+              <input type="number" [(ngModel)]="nuevoPerfume.presentacion" class="input-field input-with-suffix" placeholder="Presentación (Ej: 100)">
+              <span class="input-suffix">ml</span>
+            </div>
+
             <input type="number" [(ngModel)]="nuevoPerfume.stock" class="input-field" placeholder="Stock actual">
             <input type="number" [(ngModel)]="nuevoPerfume.precioCompra" class="input-field" placeholder="Precio Compra (S/)">
             <input type="number" [(ngModel)]="nuevoPerfume.precioVenta" class="input-field" placeholder="Precio Venta (S/)">

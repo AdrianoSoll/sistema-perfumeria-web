@@ -109,9 +109,23 @@ export class DashboardComponent implements OnInit {
 
   cargarParaEditar(perfume: any): void {
     this.nuevoPerfume = { ...perfume };
+
+    // Si la presentación viene como "100ml", le quitamos el "ml" para que el input numérico muestre solo 100
+    if (this.nuevoPerfume.presentacion) {
+      this.nuevoPerfume.presentacion = this.nuevoPerfume.presentacion
+        .toString()
+        .replace(/ml/gi, '')
+        .trim();
+    }
   }
 
   guardarPerfume(): void {
+    // Formateamos automáticamente la presentación agregando "ml" antes de enviarla al backend
+    if (this.nuevoPerfume.presentacion !== null && this.nuevoPerfume.presentacion !== '') {
+      const numeroLimpio = this.nuevoPerfume.presentacion.toString().replace(/ml/gi, '').trim();
+      this.nuevoPerfume.presentacion = `${numeroLimpio}ml`;
+    }
+
     if (this.nuevoPerfume.id) {
       this.perfumeService.actualizarPerfume(this.nuevoPerfume.id, this.nuevoPerfume).subscribe(() => {
         this.cargarPaginaInventario(this.paginaActual); 

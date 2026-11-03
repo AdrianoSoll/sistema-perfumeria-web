@@ -3,11 +3,34 @@
   <!-- PANEL IZQUIERDO: Catálogo -->
   <section class="catalog-panel">
     <header class="catalog-header">
-      <h2>Catálogo de Productos</h2>
+      <div class="header-top">
+        <h2>Catálogo de Productos</h2>
+        <div class="category-pills">
+          <button type="button" class="pill-btn" [class.active]="categoriaSeleccionada === 'Todas'" (click)="seleccionarCategoria('Todas')">Todas</button>
+          <button type="button" class="pill-btn" [class.active]="categoriaSeleccionada === 'Árabe'" (click)="seleccionarCategoria('Árabe')">Árabe</button>
+          <button type="button" class="pill-btn" [class.active]="categoriaSeleccionada === 'Diseñador'" (click)="seleccionarCategoria('Diseñador')">Diseñador</button>
+          <button type="button" class="pill-btn" [class.active]="categoriaSeleccionada === 'Nicho'" (click)="seleccionarCategoria('Nicho')">Nicho</button>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda -->
+      <div class="pos-search-bar">
+        <input 
+          type="text" 
+          [(ngModel)]="terminoBusqueda" 
+          (ngModelChange)="filtrarCatalogo()" 
+          class="pos-search-input" 
+          placeholder="Buscar perfume por nombre, marca o categoría...">
+      </div>
     </header>
+
     <div class="grid-productos">
-      <article class="card-producto" *ngFor="let perfume of perfumesDisponibles">
+      <article class="card-producto" *ngFor="let perfume of perfumesFiltrados">
         <div class="info-producto">
+          <div class="card-badges" *ngIf="perfume.categoria || perfume.presentacion">
+            <span *ngIf="perfume.categoria" class="badge badge-category">{{ perfume.categoria }}</span>
+            <span *ngIf="perfume.presentacion" class="badge badge-size">{{ perfume.presentacion }}</span>
+          </div>
           <h3 class="producto-nombre">{{ perfume.nombre }}</h3>
           <span class="producto-marca">{{ perfume.marca }}</span>
           <p class="producto-precio">S/ {{ perfume.precioVenta | number:'1.2-2' }}</p>
@@ -22,6 +45,11 @@
           {{ perfume.stock === 0 ? 'Agotado' : 'Agregar' }}
         </button>
       </article>
+
+      <!-- Mensaje cuando no hay coincidencias -->
+      <div *ngIf="perfumesFiltrados.length === 0" class="empty-catalog">
+        No se encontraron perfumes con ese criterio de búsqueda.
+      </div>
     </div>
   </section>
 
