@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 export interface DetalleVentaDTO {
   perfume: { id: number };
   cantidad: number;
+  mlDecant?: number; // 3, 5 o 10 cuando es venta de decant
 }
 
 export interface VentaDTO {
@@ -12,7 +13,7 @@ export interface VentaDTO {
   detalles: DetalleVentaDTO[];
 }
 
-// NUEVO: Interfaz para recibir los datos de los gráficos
+// Interfaz para recibir los datos de los gráficos
 export interface EstadisticasDTO {
   fechas: string[];
   totales: number[];
@@ -44,8 +45,13 @@ export class VentaService {
     return this.http.get<any[]>(`${this.apiUrl}/fechas?inicio=${inicio}&fin=${fin}`);
   }
 
-  // NUEVO MÉTODO: Para pedir las estadísticas de los gráficos
+  // Para pedir las estadísticas de los gráficos
   obtenerEstadisticas(): Observable<EstadisticasDTO> {
     return this.http.get<EstadisticasDTO>(`${this.apiUrl}/estadisticas`);
+  }
+
+  ejecutarAuditoriaPorCorreo(correo: string): Observable<any> {
+    const param = correo ? `?correo=${encodeURIComponent(correo)}` : '';
+    return this.http.post<any>(`${this.apiUrl}/auditoria-cierre${param}`, {});
   }
 }

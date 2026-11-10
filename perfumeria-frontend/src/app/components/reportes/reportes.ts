@@ -2,13 +2,12 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VentaService } from '../../services/venta';
-// NUEVO: Importar el componente de Estadísticas
 import { EstadisticasComponent } from '../estadisticas/estadisticas';
 
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule, FormsModule, EstadisticasComponent], // NUEVO: Añadido aquí
+  imports: [CommonModule, FormsModule, EstadisticasComponent],
   templateUrl: './reportes.html',
   styleUrls: ['./reportes.css']
 })
@@ -24,6 +23,11 @@ export class ReportesComponent implements OnInit {
   // Filtros de fecha
   fechaInicio: string = '';
   fechaFin: string = '';
+
+  // Variables para la Automatización de Auditoría y Cierre por Correo
+  correoAuditoria: string = '';
+  enviandoCorreo: boolean = false;
+  ultimoResultadoAuditoria: any = null;
 
   constructor(private ventaService: VentaService) {}
 
@@ -98,6 +102,23 @@ export class ReportesComponent implements OnInit {
         window.URL.revokeObjectURL(url);
       },
       error: (err) => console.error('Error al descargar el PDF', err)
+    });
+  }
+
+  // Dispara la auditoría automática (arqueo, purga de mermas < 3ml, stock crítico y envío de Acta PDF por correo)
+  dispararAuditoriaCorreo(): void {
+    this.enviandoCorreo = true;
+    this.ventaService.ejecutarAuditoriaPorCorreo(this.correoAuditoria).subscribe({
+      next: (res) => {
+        this.enviandoCorreo = false;
+        this.ultimoResultadoAuditoria = res;
+        alert(`¡Auditoría completada con éxito!\nSe envió el Acta de Cierre en PDF al correo: ${res.correoEnviadoA}`);
+      },
+      error: (err) => {
+        this.enviandoCorreo = false;
+        console.error('Error al ejecutar la auditoría por correo:', err);
+        alert('Hubo un problema al enviar el correo. Verifica la configuración SMTP en application.properties.');
+      }
     });
   }
 }

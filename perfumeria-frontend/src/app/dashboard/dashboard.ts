@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PosComponent } from '../components/pos/pos';
 import { PerfumeService } from '../perfume';
+import { VentaService, VentaDTO, DetalleVentaDTO } from '../services/venta';
 import { AuthService } from '../services/auth';
 
 @Component({
@@ -24,7 +25,7 @@ export class DashboardComponent implements OnInit {
   nuevoPerfume: any = { 
     nombre: '',
     marca: '',
-    categoria: '', // <-- AÑADIDO
+    categoria: '',
     presentacion: '',
     stock: null,
     precioCompra: null,
@@ -39,8 +40,34 @@ export class DashboardComponent implements OnInit {
   totalElementos: number = 0;
   rolUsuario: string = '';
 
+  // --- VARIABLES PARA ADMINISTRAR DECANTS (ADMIN) ---
+  perfumeDecantSeleccionadoId: number | null = null;
+  decantForm: any = {
+    id: null,
+    nombre: '',
+    marca: '',
+    categoria: '',
+    presentacion: '',
+    stock: 0,
+    precioCompra: 0,
+    precioVenta: 0,
+    stockDecant: 0,
+    precioDecant3ml: null,
+    precioDecant5ml: null,
+    precioDecant10ml: null
+  };
+
+  // --- VARIABLES PARA VENTA DE DECANTS (CAJERO Y ADMIN) ---
+  busquedaVentaDecant: string = '';
+  categoriaFiltroDecant: string = 'Todas';
+  carritoDecants: any[] = [];
+  metodoPagoDecant: string = 'Efectivo';
+  metodosPago: string[] = ['Efectivo', 'Yape', 'Plin', 'Transferencia', 'Tarjeta'];
+  totalVentaDecant: number = 0;
+
   constructor(
     private perfumeService: PerfumeService,
+    private ventaService: VentaService,
     private authService: AuthService,
     private router: Router
   ) {}
@@ -54,6 +81,11 @@ export class DashboardComponent implements OnInit {
     return this.rolUsuario === 'ROLE_ADMIN' || this.rolUsuario === 'ADMIN'; 
   }
 
+  cambiarVista(vista: string): void {
+    this.vistaActual = vista;
+    this.cargarPerfumes();
+  }
+
   logout(): void {
     this.authService.cerrarSesion();
     localStorage.removeItem('rol');
@@ -63,8 +95,16 @@ export class DashboardComponent implements OnInit {
   cargarPerfumes(): void {
     this.perfumeService.obtenerPerfumes().subscribe(datos => {
       this.perfumes = datos;
+      if (this.perfumeDecantSeleccionadoId) {
+        const actualizado = this.perfumes.find(p => p.id === Number(this.perfumeDecantSeleccionadoId));
+        if (actualizado) {
+          this.decantForm = { ...actualizado };
+        }
+      }
     });
-    this.cargarPaginaInventario(0); 
+    if (this.esAdmin) {
+      this.cargarPaginaInventario(this.paginaActual);
+    }
   }
 
   cargarPaginaInventario(pageIndex: number): void {
@@ -91,7 +131,6 @@ export class DashboardComponent implements OnInit {
       this.perfumesMostrados = this.perfumesPaginados.filter(perfume => 
         perfume.nombre.toLowerCase().includes(termino) ||
         perfume.marca.toLowerCase().includes(termino) ||
-        // <-- AÑADIDO: Ahora busca también por categoría
         (perfume.categoria && perfume.categoria.toLowerCase().includes(termino)) 
       );
     }
@@ -110,7 +149,6 @@ export class DashboardComponent implements OnInit {
   cargarParaEditar(perfume: any): void {
     this.nuevoPerfume = { ...perfume };
 
-    // Si la presentación viene como "100ml", le quitamos el "ml" para que el input numérico muestre solo 100
     if (this.nuevoPerfume.presentacion) {
       this.nuevoPerfume.presentacion = this.nuevoPerfume.presentacion
         .toString()
@@ -120,7 +158,6 @@ export class DashboardComponent implements OnInit {
   }
 
   guardarPerfume(): void {
-    // Formateamos automáticamente la presentación agregando "ml" antes de enviarla al backend
     if (this.nuevoPerfume.presentacion !== null && this.nuevoPerfume.presentacion !== '') {
       const numeroLimpio = this.nuevoPerfume.presentacion.toString().replace(/ml/gi, '').trim();
       this.nuevoPerfume.presentacion = `${numeroLimpio}ml`;
@@ -128,12 +165,13 @@ export class DashboardComponent implements OnInit {
 
     if (this.nuevoPerfume.id) {
       this.perfumeService.actualizarPerfume(this.nuevoPerfume.id, this.nuevoPerfume).subscribe(() => {
-        this.cargarPaginaInventario(this.paginaActual); 
+        this.cargarPerfumes(); 
         this.limpiarFormulario();
       });
     } else {
       this.perfumeService.crearPerfume(this.nuevoPerfume).subscribe(() => {
-        this.cargarPaginaInventario(0); 
+        this.paginaActual = 0;
+        this.cargarPerfumes(); 
         this.limpiarFormulario();
       });
     }
@@ -143,7 +181,7 @@ export class DashboardComponent implements OnInit {
     if (id !== undefined && confirm('¿Estás seguro de eliminar este perfume?')) {
       this.perfumeService.eliminarPerfume(id).subscribe({
         next: () => {
-          this.cargarPaginaInventario(this.paginaActual); 
+          this.cargarPerfumes(); 
         },
         error: (err) => {
           console.error('Error al eliminar:', err);
@@ -157,11 +195,226 @@ export class DashboardComponent implements OnInit {
     this.nuevoPerfume = {
       nombre: '',
       marca: '',
-      categoria: '', // <-- AÑADIDO
+      categoria: '',
       presentacion: '',
       stock: null,
       precioCompra: null,
       precioVenta: null
     };
+  }
+
+  // =========================================================================
+  // LÓGICA PESTAÑA: ADMINISTRAR DECANTS (SOLO ADMIN)
+  // =========================================================================
+
+  get perfumesEnGestionDecant(): any[] {
+    return this.perfumes.filter(p => 
+      (p.stockDecant && p.stockDecant > 0) || 
+      p.precioDecant3ml || p.precioDecant5ml || p.precioDecant10ml
+    );
+  }
+
+  alSeleccionarPerfumeDecant(): void {
+    const encontrado = this.perfumes.find(p => p.id === Number(this.perfumeDecantSeleccionadoId));
+    if (encontrado) {
+      this.decantForm = { ...encontrado };
+    }
+  }
+
+  seleccionarParaConfigurarDecant(perfume: any): void {
+    this.perfumeDecantSeleccionadoId = perfume.id;
+    this.decantForm = { ...perfume };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  obtenerMlDePresentacion(presentacion: string): number {
+    if (!presentacion) return 100;
+    const num = parseInt(presentacion.toString().replace(/ml/gi, '').trim(), 10);
+    return isNaN(num) || num <= 0 ? 100 : num;
+  }
+
+  sugerirPreciosRentables(): void {
+    if (!this.decantForm.id) return;
+    const mlBotella = this.obtenerMlDePresentacion(this.decantForm.presentacion);
+    const precioBaseBotella = this.decantForm.precioVenta || 200;
+    const precioPorMl = precioBaseBotella / mlBotella;
+
+    this.decantForm.precioDecant3ml = Math.ceil((precioPorMl * 3 * 1.45) + 3);
+    this.decantForm.precioDecant5ml = Math.ceil((precioPorMl * 5 * 1.35) + 3);
+    this.decantForm.precioDecant10ml = Math.ceil((precioPorMl * 10 * 1.25) + 4);
+  }
+
+  calcularIngresoEstimadoDecants(perfume: any): number {
+    const mlUtiles = Math.round(this.obtenerMlDePresentacion(perfume.presentacion) * 0.95);
+    if (perfume.precioDecant5ml && perfume.precioDecant5ml > 0) {
+      return Math.round((mlUtiles / 5) * perfume.precioDecant5ml);
+    }
+    if (perfume.precioDecant10ml && perfume.precioDecant10ml > 0) {
+      return Math.round((mlUtiles / 10) * perfume.precioDecant10ml);
+    }
+    if (perfume.precioDecant3ml && perfume.precioDecant3ml > 0) {
+      return Math.round((mlUtiles / 3) * perfume.precioDecant3ml);
+    }
+    return 0;
+  }
+
+  guardarConfiguracionDecant(): void {
+    if (!this.decantForm.id) {
+      alert('Primero selecciona un perfume de la lista.');
+      return;
+    }
+
+    this.perfumeService.actualizarPerfume(this.decantForm.id, this.decantForm).subscribe({
+      next: () => {
+        alert(`Precios y configuración de decants guardados para ${this.decantForm.nombre}.`);
+        this.cargarPerfumes();
+      },
+      error: (err) => {
+        console.error('Error al guardar configuración de decants:', err);
+        alert('Error al guardar los precios de decants.');
+      }
+    });
+  }
+
+  abrirBotellaParaDecant(perfume: any): void {
+    if (perfume.stock <= 0) {
+      alert('No hay botellas selladas en stock para abrir.');
+      return;
+    }
+
+    const mlTotales = this.obtenerMlDePresentacion(perfume.presentacion);
+    const merma = Math.max(3, Math.floor(mlTotales * 0.05));
+    const mlUtiles = mlTotales - merma;
+
+    if (confirm(`¿Abrir 1 botella sellada de ${perfume.nombre} (${perfume.presentacion})?\n\n• Se descontará 1 botella del inventario.\n• Se sumarán +${mlUtiles} ml útiles al tanque de decants (${merma} ml reservados por merma/evaporación).`)) {
+      this.perfumeService.abrirBotellaParaDecant(perfume.id).subscribe({
+        next: (actualizado) => {
+          this.perfumeDecantSeleccionadoId = actualizado.id!;
+          this.decantForm = { ...actualizado };
+          this.cargarPerfumes();
+          alert(`¡Botella abierta! Ahora tienes ${actualizado.stockDecant} ml disponibles de ${actualizado.nombre}.`);
+        },
+        error: (err) => {
+          console.error('Error al abrir botella', err);
+          alert('Hubo un problema al abrir la botella.');
+        }
+      });
+    }
+  }
+
+  // =========================================================================
+  // LÓGICA PESTAÑA: VENTA DE DECANTS (CAJERO Y ADMIN)
+  // =========================================================================
+
+  get perfumesDisponiblesParaVentaDecant(): any[] {
+    const termino = this.busquedaVentaDecant.toLowerCase().trim();
+
+    return this.perfumes.filter(p => {
+      const estaAbierto = p.stockDecant && p.stockDecant > 0;
+      if (!estaAbierto) return false;
+
+      const coincideTexto = !termino ||
+        (p.nombre && p.nombre.toLowerCase().includes(termino)) ||
+        (p.marca && p.marca.toLowerCase().includes(termino)) ||
+        (p.categoria && p.categoria.toLowerCase().includes(termino));
+
+      const coincideCat = this.categoriaFiltroDecant === 'Todas' ||
+        (p.categoria && p.categoria.toLowerCase() === this.categoriaFiltroDecant.toLowerCase());
+
+      return coincideTexto && coincideCat;
+    });
+  }
+
+  obtenerMlEnCarrito(perfumeId: number): number {
+    return this.carritoDecants
+      .filter(item => item.perfume.id === perfumeId)
+      .reduce((acc, item) => acc + (item.mlDecant * item.cantidad), 0);
+  }
+
+  obtenerMlRestantes(perfume: any): number {
+    const enTanque = perfume.stockDecant || 0;
+    return Math.max(0, enTanque - this.obtenerMlEnCarrito(perfume.id));
+  }
+
+  agregarDecantAlCarrito(perfume: any, ml: number, precio: number | null): void {
+    if (!precio || precio <= 0) {
+      alert(`Este decant de ${ml}ml aún no tiene precio configurado por el Administrador.`);
+      return;
+    }
+
+    const mlLibres = this.obtenerMlRestantes(perfume);
+    if (mlLibres < ml) {
+      alert(`Mililitros insuficientes. Solo quedan ${mlLibres} ml libres de ${perfume.nombre}.`);
+      return;
+    }
+
+    const existente = this.carritoDecants.find(
+      item => item.perfume.id === perfume.id && item.mlDecant === ml
+    );
+
+    if (existente) {
+      existente.cantidad++;
+      existente.subtotal = existente.cantidad * existente.precioUnitario;
+    } else {
+      this.carritoDecants.push({
+        perfume: perfume,
+        mlDecant: ml,
+        cantidad: 1,
+        precioUnitario: precio,
+        subtotal: precio
+      });
+    }
+    this.actualizarTotalDecants();
+  }
+
+  eliminarDecantDelCarrito(index: number): void {
+    this.carritoDecants.splice(index, 1);
+    this.actualizarTotalDecants();
+  }
+
+  actualizarTotalDecants(): void {
+    this.totalVentaDecant = this.carritoDecants.reduce((acc, item) => acc + item.subtotal, 0);
+  }
+
+  procesarVentaDecants(): void {
+    if (this.carritoDecants.length === 0) return;
+
+    const detalles: DetalleVentaDTO[] = this.carritoDecants.map(item => ({
+      perfume: { id: item.perfume.id },
+      cantidad: item.cantidad,
+      mlDecant: item.mlDecant
+    }));
+
+    const nuevaVenta: VentaDTO = {
+      metodoPago: this.metodoPagoDecant,
+      detalles: detalles
+    };
+
+    this.ventaService.registrarVenta(nuevaVenta).subscribe({
+      next: (respuesta) => {
+        this.carritoDecants = [];
+        this.actualizarTotalDecants();
+        this.cargarPerfumes();
+
+        this.ventaService.descargarTicketPdf(respuesta.id).subscribe({
+          next: (pdfBlob) => {
+            const url = window.URL.createObjectURL(pdfBlob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = `Comprobante_Decant_N${respuesta.id}.pdf`;
+            enlace.click();
+            window.URL.revokeObjectURL(url);
+            alert(`Venta de Decant N° ${respuesta.id} procesada exitosamente. Descargando ticket...`);
+          },
+          error: () => {
+            alert(`Venta N° ${respuesta.id} registrada, pero hubo un problema al generar el PDF.`);
+          }
+        });
+      },
+      error: (err) => {
+        console.error(err);
+        alert(err.error || 'Error al procesar la venta de decants.');
+      }
+    });
   }
 }

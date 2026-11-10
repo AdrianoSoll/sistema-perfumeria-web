@@ -19,7 +19,6 @@ public class Perfume {
     private String nombre;
     private String marca;
     
-    // NUEVO CAMPO AÑADIDO
     @Column(name = "categoria")
     private String categoria;
 
@@ -30,6 +29,19 @@ public class Perfume {
 
     @Column(nullable = false)
     private Boolean activo = true;
+
+    //Decants
+    @Column(name = "stock_decant")
+    private Integer stockDecant = 0; // Saldo de líquido en ml
+
+    @Column(name = "precio_decant3ml")
+    private Double precioDecant3ml;
+
+    @Column(name = "precio_decant5ml")
+    private Double precioDecant5ml;
+
+    @Column(name = "precio_decant10ml")
+    private Double precioDecant10ml;
 
     // Constructor vacío requerido por JPA
     public Perfume() {}
@@ -62,4 +74,17 @@ public class Perfume {
     
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+
+    // --- GETTERS Y SETTERS NUEVOS ---
+    public Integer getStockDecant() { return stockDecant; }
+    public void setStockDecant(Integer stockDecant) { this.stockDecant = stockDecant; }
+
+    public Double getPrecioDecant3ml() { return precioDecant3ml; }
+    public void setPrecioDecant3ml(Double precioDecant3ml) { this.precioDecant3ml = precioDecant3ml; }
+
+    public Double getPrecioDecant5ml() { return precioDecant5ml; }
+    public void setPrecioDecant5ml(Double precioDecant5ml) { this.precioDecant5ml = precioDecant5ml; }
+
+    public Double getPrecioDecant10ml() { return precioDecant10ml; }
+    public void setPrecioDecant10ml(Double precioDecant10ml) { this.precioDecant10ml = precioDecant10ml; }
 }

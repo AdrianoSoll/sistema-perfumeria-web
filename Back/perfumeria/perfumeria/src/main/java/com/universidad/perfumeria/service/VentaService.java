@@ -40,26 +40,63 @@ public class VentaService {
 
                 Perfume perfumeReal = perfumeOpt.get();
 
-                if (perfumeReal.getStock() < detalle.getCantidad()) {
-                    throw new IllegalArgumentException("Stock insuficiente para '" + perfumeReal.getNombre() + "'.");
+                // CASO 1: Venta de DECANT (3ml, 5ml o 10ml)
+                if (detalle.getMlDecant() != null && detalle.getMlDecant() > 0) {
+                    int mlPorUnidad = detalle.getMlDecant();
+                    int mlTotalesRequeridos = mlPorUnidad * detalle.getCantidad();
+                    int stockMlActual = perfumeReal.getStockDecant() != null ? perfumeReal.getStockDecant() : 0;
+
+                    if (stockMlActual < mlTotalesRequeridos) {
+                        throw new IllegalArgumentException("Mililitros insuficientes para '" + perfumeReal.getNombre() + "'. Disponible: " + stockMlActual + "ml.");
+                    }
+
+                    Double precioDecant = null;
+                    if (mlPorUnidad == 3) {
+                        precioDecant = perfumeReal.getPrecioDecant3ml();
+                    } else if (mlPorUnidad == 5) {
+                        precioDecant = perfumeReal.getPrecioDecant5ml();
+                    } else if (mlPorUnidad == 10) {
+                        precioDecant = perfumeReal.getPrecioDecant10ml();
+                    }
+
+                    if (precioDecant == null || precioDecant <= 0) {
+                        throw new IllegalArgumentException("El decant de " + mlPorUnidad + "ml para '" + perfumeReal.getNombre() + "' aún no tiene precio configurado.");
+                    }
+
+                    // Descontar los mililitros del tanque de decants
+                    perfumeReal.setStockDecant(stockMlActual - mlTotalesRequeridos);
+                    perfumeRepository.save(perfumeReal);
+
+                    detalle.setPrecioUnitario(precioDecant);
+                    double subtotal = detalle.getCantidad() * precioDecant;
+                    detalle.setSubtotal(subtotal);
+
+                    totalVenta += subtotal;
+                    detalle.setVenta(venta);
+
+                } else {
+                    // CASO 2: Venta de BOTELLA SELLADA
+                    if (perfumeReal.getStock() < detalle.getCantidad()) {
+                        throw new IllegalArgumentException("Stock insuficiente para '" + perfumeReal.getNombre() + "'.");
+                    }
+
+                    perfumeReal.setStock(perfumeReal.getStock() - detalle.getCantidad());
+                    perfumeRepository.save(perfumeReal);
+
+                    detalle.setPrecioUnitario(perfumeReal.getPrecioVenta());
+                    double subtotal = detalle.getCantidad() * perfumeReal.getPrecioVenta();
+                    detalle.setSubtotal(subtotal);
+
+                    totalVenta += subtotal;
+                    detalle.setVenta(venta);
                 }
-
-                perfumeReal.setStock(perfumeReal.getStock() - detalle.getCantidad());
-                perfumeRepository.save(perfumeReal);
-
-                detalle.setPrecioUnitario(perfumeReal.getPrecioVenta());
-                double subtotal = detalle.getCantidad() * perfumeReal.getPrecioVenta();
-                detalle.setSubtotal(subtotal);
-
-                totalVenta += subtotal;
-                detalle.setVenta(venta);
             }
         }
         venta.setTotal(totalVenta);
         return ventaRepository.save(venta);
     }
 
-    // NUEVO MÉTODO PARA EL DASHBOARD
+    // MÉTODO PARA EL DASHBOARD
     public EstadisticasDTO obtenerEstadisticasDashboard() {
         // Obtenemos últimos 7 registros de días
         List<Object[]> ventas = ventaRepository.obtenerVentasPorFecha(PageRequest.of(0, 7));

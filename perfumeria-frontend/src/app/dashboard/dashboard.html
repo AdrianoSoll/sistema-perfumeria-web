@@ -7,13 +7,22 @@
     </div>
     
     <nav class="sidebar__nav">
-      <button [class.active]="vistaActual === 'pos'" (click)="vistaActual = 'pos'">
+      <!-- Opciones visibles para Cajero y Administrador -->
+      <button [class.active]="vistaActual === 'pos'" (click)="cambiarVista('pos')">
         Punto de Venta
       </button>
-      <button *ngIf="esAdmin" [class.active]="vistaActual === 'inventario'" (click)="vistaActual = 'inventario'">
+      <button [class.active]="vistaActual === 'venta-decants'" (click)="cambiarVista('venta-decants')">
+        Venta de Decants
+      </button>
+
+      <!-- Opciones visibles SOLO para Administrador -->
+      <button *ngIf="esAdmin" [class.active]="vistaActual === 'admin-decants'" (click)="cambiarVista('admin-decants')">
+        Administrar Decants
+      </button>
+      <button *ngIf="esAdmin" [class.active]="vistaActual === 'inventario'" (click)="cambiarVista('inventario')">
         Inventario
       </button>
-      <button *ngIf="esAdmin" [class.active]="vistaActual === 'reportes'" (click)="vistaActual = 'reportes'">
+      <button *ngIf="esAdmin" [class.active]="vistaActual === 'reportes'" (click)="cambiarVista('reportes')">
         Reportes y Caja
       </button>
     </nav>
@@ -36,8 +45,274 @@
       <app-pos></app-pos>
     </div>
 
-    <!-- PANTALLA 2: Inventario -->
-    <div class="view-container fade-in" *ngIf="vistaActual === 'inventario'">
+    <!-- PANTALLA 2: Venta de Decants (Cajero y Admin) -->
+    <div class="view-container fade-in" *ngIf="vistaActual === 'venta-decants'">
+      <div class="pos-decant-wrapper">
+        
+        <!-- Catálogo de Perfumes Abiertos -->
+        <section class="catalog-decant-panel">
+          <header class="catalog-decant-header">
+            <div class="header-top">
+              <div>
+                <h2>Catálogo de Decants Disponibles</h2>
+                <p class="subtitle-text">Perfumes abiertos listos para vender en presentaciones de 3ml, 5ml y 10ml</p>
+              </div>
+              <div class="category-pills">
+                <button type="button" class="pill-btn" [class.active]="categoriaFiltroDecant === 'Todas'" (click)="categoriaFiltroDecant = 'Todas'">Todas</button>
+                <button type="button" class="pill-btn" [class.active]="categoriaFiltroDecant === 'Arabe'" (click)="categoriaFiltroDecant = 'Arabe'">Arabe</button>
+                <button type="button" class="pill-btn" [class.active]="categoriaFiltroDecant === 'Diseñador'" (click)="categoriaFiltroDecant = 'Diseñador'">Diseñador</button>
+                <button type="button" class="pill-btn" [class.active]="categoriaFiltroDecant === 'Nicho'" (click)="categoriaFiltroDecant = 'Nicho'">Nicho</button>
+              </div>
+            </div>
+
+            <input 
+              type="text" 
+              [(ngModel)]="busquedaVentaDecant" 
+              class="input-field" 
+              placeholder="Buscar decant disponible por nombre, marca o categoría...">
+          </header>
+
+          <div class="decant-cards-grid">
+            <article class="decant-sale-card" *ngFor="let p of perfumesDisponiblesParaVentaDecant">
+              <div class="decant-card-top">
+                <div class="decant-badges">
+                  <span *ngIf="p.categoria" class="badge badge-category">{{ p.categoria }}</span>
+                  <span class="badge badge-ml">Disponible: ~{{ obtenerMlRestantes(p) }} ml</span>
+                </div>
+                <h3>{{ p.nombre }}</h3>
+                <span class="decant-brand">{{ p.marca }} (Botella {{ p.presentacion }})</span>
+
+                <div class="yield-info">
+                  <span>Rinde aprox:</span>
+                  <strong>{{ (obtenerMlRestantes(p) / 3) | number:'1.0-0' }}</strong> de 3ml · 
+                  <strong>{{ (obtenerMlRestantes(p) / 5) | number:'1.0-0' }}</strong> de 5ml · 
+                  <strong>{{ (obtenerMlRestantes(p) / 10) | number:'1.0-0' }}</strong> de 10ml
+                </div>
+              </div>
+
+              <div class="decant-size-options">
+                <button 
+                  type="button" 
+                  class="btn-size-option"
+                  [disabled]="obtenerMlRestantes(p) < 3 || !p.precioDecant3ml"
+                  (click)="agregarDecantAlCarrito(p, 3, p.precioDecant3ml)">
+                  <span class="size-label">Decant 3ml</span>
+                  <span class="size-price">{{ p.precioDecant3ml ? ('S/ ' + (p.precioDecant3ml | number:'1.2-2')) : 'Sin precio' }}</span>
+                </button>
+
+                <button 
+                  type="button" 
+                  class="btn-size-option"
+                  [disabled]="obtenerMlRestantes(p) < 5 || !p.precioDecant5ml"
+                  (click)="agregarDecantAlCarrito(p, 5, p.precioDecant5ml)">
+                  <span class="size-label">Decant 5ml</span>
+                  <span class="size-price">{{ p.precioDecant5ml ? ('S/ ' + (p.precioDecant5ml | number:'1.2-2')) : 'Sin precio' }}</span>
+                </button>
+
+                <button 
+                  type="button" 
+                  class="btn-size-option"
+                  [disabled]="obtenerMlRestantes(p) < 10 || !p.precioDecant10ml"
+                  (click)="agregarDecantAlCarrito(p, 10, p.precioDecant10ml)">
+                  <span class="size-label">Decant 10ml</span>
+                  <span class="size-price">{{ p.precioDecant10ml ? ('S/ ' + (p.precioDecant10ml | number:'1.2-2')) : 'Sin precio' }}</span>
+                </button>
+              </div>
+            </article>
+
+            <div *ngIf="perfumesDisponiblesParaVentaDecant.length === 0" class="empty-decant-catalog">
+              No hay perfumes abiertos con mililitros disponibles en este momento.
+            </div>
+          </div>
+        </section>
+
+        <!-- Boleta de Decants -->
+        <aside class="ticket-decant-panel">
+          <header class="ticket-decant-header">
+            <h2>Boleta de Decants</h2>
+          </header>
+
+          <div class="ticket-decant-items">
+            <div class="item-carrito-decant" *ngFor="let item of carritoDecants; let i = index">
+              <div>
+                <span class="item-qty">{{ item.cantidad }}x</span>
+                <strong>{{ item.perfume.nombre }}</strong>
+                <span class="badge badge-ml" style="margin-left: 6px;">{{ item.mlDecant }}ml</span>
+              </div>
+              <div class="item-right">
+                <strong>S/ {{ item.subtotal | number:'1.2-2' }}</strong>
+                <button class="btn-remove-item" (click)="eliminarDecantDelCarrito(i)">✕</button>
+              </div>
+            </div>
+
+            <div class="empty-ticket" *ngIf="carritoDecants.length === 0">
+              Selecciona un decant (3ml, 5ml o 10ml) para comenzar
+            </div>
+          </div>
+
+          <div class="ticket-decant-footer">
+            <label class="label-input">Método de Pago:</label>
+            <select [(ngModel)]="metodoPagoDecant" class="input-field" style="margin-bottom: 16px;">
+              <option *ngFor="let m of metodosPago" [value]="m">{{ m }}</option>
+            </select>
+
+            <div class="total-row">
+              <span>TOTAL</span>
+              <span>S/ {{ totalVentaDecant | number:'1.2-2' }}</span>
+            </div>
+
+            <button class="btn-primary" style="width: 100%; padding: 14px;" [disabled]="carritoDecants.length === 0" (click)="procesarVentaDecants()">
+              Procesar Venta de Decant
+            </button>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- PANTALLA 3: Administrar Decants (SOLO ADMIN) -->
+    <div class="view-container fade-in" *ngIf="vistaActual === 'admin-decants' && esAdmin">
+      <h1 class="view-title">Administración de Decants</h1>
+
+      <div class="card form-card">
+        <h3>1. Seleccionar Perfume y Configurar Precios de Decants</h3>
+        <div class="admin-decant-selector">
+          <div class="selector-col">
+            <label class="label-input">Elige un perfume de tu inventario:</label>
+            <select [(ngModel)]="perfumeDecantSeleccionadoId" (ngModelChange)="alSeleccionarPerfumeDecant()" class="input-field">
+              <option [ngValue]="null" disabled>-- Selecciona un perfume para gestionar sus decants --</option>
+              <option *ngFor="let p of perfumes" [ngValue]="p.id">
+                {{ p.nombre }} - {{ p.marca }} ({{ p.presentacion }}) | Stock: {{ p.stock }} un. | Abierto: {{ p.stockDecant || 0 }} ml
+              </option>
+            </select>
+          </div>
+
+          <div class="selector-actions" *ngIf="decantForm.id">
+            <button type="button" class="btn-secondary" (click)="sugerirPreciosRentables()">
+              Sugerir Precios Rentables
+            </button>
+            <button type="button" class="btn-open-bottle" (click)="abrirBotellaParaDecant(decantForm)" [disabled]="decantForm.stock <= 0">
+              + Abrir 1 Botella para Decants ({{ decantForm.stock }} disp.)
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="decantForm.id" class="decant-config-box">
+          
+          <div class="financial-summary-grid">
+            <div class="summary-item">
+              <span class="summary-label">Precio Compra Botella</span>
+              <strong class="summary-value">S/ {{ decantForm.precioCompra | number:'1.2-2' }}</strong>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Precio Venta Botella</span>
+              <strong class="summary-value">S/ {{ decantForm.precioVenta | number:'1.2-2' }}</strong>
+              <small>Ganancia botella: S/ {{ (decantForm.precioVenta - decantForm.precioCompra) | number:'1.2-2' }}</small>
+            </div>
+            <div class="summary-item highlight-profit">
+              <span class="summary-label">Ingreso Estimado en Decants</span>
+              <strong class="summary-value">S/ {{ calcularIngresoEstimadoDecants(decantForm) | number:'1.2-2' }}</strong>
+              <small *ngIf="calcularIngresoEstimadoDecants(decantForm) > 0">
+                Ganancia aprox. decants: S/ {{ (calcularIngresoEstimadoDecants(decantForm) - decantForm.precioCompra) | number:'1.2-2' }}
+              </small>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top: 20px;">
+            <div>
+              <label class="label-input">Precio Decant 3ml (S/)</label>
+              <input type="number" [(ngModel)]="decantForm.precioDecant3ml" class="input-field" placeholder="Ej: 25.00">
+            </div>
+            <div>
+              <label class="label-input">Precio Decant 5ml (S/)</label>
+              <input type="number" [(ngModel)]="decantForm.precioDecant5ml" class="input-field" placeholder="Ej: 40.00">
+            </div>
+            <div>
+              <label class="label-input">Precio Decant 10ml (S/)</label>
+              <input type="number" [(ngModel)]="decantForm.precioDecant10ml" class="input-field" placeholder="Ej: 75.00">
+            </div>
+            <div>
+              <label class="label-input">Mililitros Abiertos Actuales (Ajuste / Merma)</label>
+              <div class="input-suffix-wrapper">
+                <input type="number" [(ngModel)]="decantForm.stockDecant" class="input-field input-with-suffix" placeholder="0">
+                <span class="input-suffix">ml</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-primary" (click)="guardarConfiguracionDecant()">
+              Guardar Precios y Mililitros
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla de Perfumes Abiertos o con Precios de Decants -->
+      <div class="card table-card">
+        <h3>2. Perfumes Abiertos y Precios Configurados</h3>
+        <div class="table-responsive">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th>Perfume</th>
+                <th>Categoría</th>
+                <th>Stock</th>
+                <th>Líquido Abierto</th>
+                <th>Precio 3ml</th>
+                <th>Precio 5ml</th>
+                <th>Precio 10ml</th>
+                <th>Recaudación Decants</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of perfumesEnGestionDecant">
+                <td>
+                  <strong>{{ p.nombre }}</strong><br>
+                  <small style="color: #675e6e;">{{ p.marca }} ({{ p.presentacion }})</small>
+                </td>
+                <td>
+                  <span *ngIf="p.categoria" class="badge badge-category">{{ p.categoria }}</span>
+                  <span *ngIf="!p.categoria">-</span>
+                </td>
+                <td>{{ p.stock }} un.</td>
+                <td>
+                  <span class="badge badge-ml">{{ p.stockDecant || 0 }} ml</span>
+                </td>
+                <td>{{ p.precioDecant3ml ? ('S/ ' + (p.precioDecant3ml | number:'1.2-2')) : 'Sin asignar' }}</td>
+                <td>{{ p.precioDecant5ml ? ('S/ ' + (p.precioDecant5ml | number:'1.2-2')) : 'Sin asignar' }}</td>
+                <td>{{ p.precioDecant10ml ? ('S/ ' + (p.precioDecant10ml | number:'1.2-2')) : 'Sin asignar' }}</td>
+                <td>
+                  <span *ngIf="calcularIngresoEstimadoDecants(p) > 0" style="color: #065f46; font-weight: 600;">
+                    ~S/ {{ calcularIngresoEstimadoDecants(p) }} / botella
+                  </span>
+                  <span *ngIf="calcularIngresoEstimadoDecants(p) === 0" style="color: #991b1b; font-size: 0.85rem;">
+                    Falta asignar precios
+                  </span>
+                </td>
+                <td class="action-cells-decant">
+                  <button (click)="seleccionarParaConfigurarDecant(p)" class="btn-icon btn-edit">
+                    Precios
+                  </button>
+                  <button (click)="abrirBotellaParaDecant(p)" class="btn-icon btn-open-small" [disabled]="p.stock <= 0">
+                    + Abrir 1
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="perfumesEnGestionDecant.length === 0">
+                <td colspan="9" class="text-center empty-state">
+                  Aún no hay perfumes abiertos para decants. Selecciona uno arriba para abrir una botella o asignarle precios.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANTALLA 4: Inventario (Limpio y con sus nombres originales) -->
+    <div class="view-container fade-in" *ngIf="vistaActual === 'inventario' && esAdmin">
       <h1 class="view-title">Gestión de Inventario</h1>
 
       <div class="inventory-controls">
@@ -46,22 +321,20 @@
           <input type="text" [(ngModel)]="terminoBusqueda" (ngModelChange)="aplicarFiltro()" class="input-field" placeholder="Buscar perfume por nombre, marca o categoría...">
         </div>
 
-        <!-- Tarjeta de Formulario -->
+        <!-- Tarjeta de Formulario Original -->
         <div class="card form-card">
           <h3>{{ nuevoPerfume.id ? 'Editar Perfume' : 'Registrar Nuevo Perfume' }}</h3>
           <div class="form-grid">
             <input type="text" [(ngModel)]="nuevoPerfume.nombre" class="input-field" placeholder="Nombre">
             <input type="text" [(ngModel)]="nuevoPerfume.marca" class="input-field" placeholder="Marca">
             
-            <!-- Selector de Categoría con las 3 opciones -->
             <select [(ngModel)]="nuevoPerfume.categoria" class="input-field">
               <option value="" disabled selected>Seleccionar Categoría</option>
-              <option value="Árabe">Árabe</option>
+              <option value="Arabe">Arabe</option>
               <option value="Diseñador">Diseñador</option>
               <option value="Nicho">Nicho</option>
             </select>
 
-            <!-- Campo de Presentación numérico con sufijo "ml" fijo -->
             <div class="input-suffix-wrapper">
               <input type="number" [(ngModel)]="nuevoPerfume.presentacion" class="input-field input-with-suffix" placeholder="Presentación (Ej: 100)">
               <span class="input-suffix">ml</span>
@@ -80,7 +353,7 @@
         </div>
       </div>
 
-      <!-- Tarjeta de Tabla de Inventario conectada a perfumesMostrados -->
+      <!-- Tarjeta de Tabla de Inventario Original -->
       <div class="card table-card">
         <div class="table-responsive">
           <table class="modern-table">
@@ -89,7 +362,7 @@
                 <th>ID</th>
                 <th>Nombre</th>
                 <th>Marca</th>
-                <th>Categoría</th> <!-- <-- AÑADIDO -->
+                <th>Categoría</th>
                 <th>Presentación</th>
                 <th>Stock</th>
                 <th>P. Compra</th>
@@ -102,7 +375,6 @@
                 <td>{{ perfume.id }}</td>
                 <td><strong>{{ perfume.nombre }}</strong></td>
                 <td>{{ perfume.marca }}</td>
-                <!-- <-- AÑADIDO: Mostrar categoría en la tabla -->
                 <td>
                   <span *ngIf="perfume.categoria" class="badge" style="background-color: #f3e5f5; color: #6a1b9a;">
                     {{ perfume.categoria }}
@@ -148,8 +420,8 @@
       </div>
     </div> 
 
-    <!-- PANTALLA 3: Reportes -->
-    <div class="view-container fade-in" *ngIf="vistaActual === 'reportes'">
+    <!-- PANTALLA 5: Reportes -->
+    <div class="view-container fade-in" *ngIf="vistaActual === 'reportes' && esAdmin">
       <app-reportes></app-reportes>
     </div>
     

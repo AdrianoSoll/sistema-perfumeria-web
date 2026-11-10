@@ -26,6 +26,10 @@ public class DetalleVenta {
     private Double precioUnitario;
     private Double subtotal;
 
+    // Indica si el ítem vendido es un decant de 3, 5 o 10 ml (sin modificar la tabla SQL)
+    @Transient
+    private Integer mlDecant;
+
     public DetalleVenta() {
     }
 
@@ -47,4 +51,7 @@ public class DetalleVenta {
 
     public Double getSubtotal() { return subtotal; }
     public void setSubtotal(Double subtotal) { this.subtotal = subtotal; }
+
+    public Integer getMlDecant() { return mlDecant; }
+    public void setMlDecant(Integer mlDecant) { this.mlDecant = mlDecant; }
 }

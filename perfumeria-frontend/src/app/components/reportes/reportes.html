@@ -4,7 +4,46 @@
     <h1 class="view-title">Reportes y Cierre de Caja</h1>
   </header>
 
-  <!-- NUEVO: Sección de Gráficos Estadísticos -->
+  <!-- Panel de Automatización: Demonio de Cierre Nocturno y Envío de Correo -->
+  <div class="card" style="margin-bottom: 24px; border-left: 5px solid #2e1a33; padding: 22px 28px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+      <div style="flex: 1; min-width: 280px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+          <span class="badge" style="background: #d1fae5; color: #065f46; font-weight: 700;">CRON ACTIVO · 10:00 PM</span>
+          <h3 style="margin: 0; color: #2e1a33; font-size: 1.15rem;">Auditoría Nocturna y Cierre Automático por Correo</h3>
+        </div>
+        <p style="margin: 0; color: #675e6e; font-size: 0.9rem;">
+          El servidor consolida ingresos, calcula la ganancia neta, purga residuos de decants (&lt; 3ml), detecta stock crítico (&le; 2 un.) y envía el Acta PDF adjunta al correo del administrador.
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <input 
+          type="email" 
+          [(ngModel)]="correoAuditoria" 
+          class="input-field" 
+          placeholder="Correo destino (opcional)" 
+          style="width: 240px;">
+        <button 
+          type="button" 
+          class="btn-primary" 
+          (click)="dispararAuditoriaCorreo()" 
+          [disabled]="enviandoCorreo">
+          {{ enviandoCorreo ? 'Generando Acta y Enviando...' : 'Ejecutar Auditoría Ahora' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Resumen instantáneo cuando se ejecuta la auditoría en vivo -->
+    <div *ngIf="ultimoResultadoAuditoria" style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cfc8d6; display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.9rem; color: #1f1a24;">
+      <span><strong>Enviado a:</strong> {{ ultimoResultadoAuditoria.correoEnviadoA }}</span>
+      <span><strong>Ganancia Neta Hoy:</strong> <strong style="color: #059669;">S/ {{ ultimoResultadoAuditoria.gananciaNeta | number:'1.2-2' }}</strong></span>
+      <span><strong>Merma Purgada:</strong> {{ ultimoResultadoAuditoria.mlPurgados }} ml</span>
+      <span><strong>Alertas de Stock (&le; 2 un.):</strong> {{ ultimoResultadoAuditoria.alertasStock }} perfumes</span>
+    </div>
+  </div>
+
+  <!-- Sección de Gráficos Estadísticos -->
   <div style="margin-bottom: 30px;">
     <app-estadisticas></app-estadisticas>
   </div>

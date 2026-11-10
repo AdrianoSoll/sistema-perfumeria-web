@@ -12,6 +12,11 @@ export interface Perfume {
   precioCompra: number;
   precioVenta: number;
   activo?: boolean;
+  // NUEVAS PROPIEDADES DE DECANT
+  stockDecant?: number;
+  precioDecant3ml?: number;
+  precioDecant5ml?: number;
+  precioDecant10ml?: number;
 }
 
 // Nueva interfaz para mapear la respuesta paginada de Spring Boot
@@ -55,5 +60,10 @@ export class PerfumeService {
 
   actualizarPerfume(id: number, perfume: Perfume): Observable<Perfume> {
     return this.http.put<Perfume>(`${this.apiUrl}/${id}`, perfume);
+  }
+
+  // NUEVO ENDPOINT: Transformar botella en Decants
+  abrirBotellaParaDecant(id: number): Observable<Perfume> {
+    return this.http.put<Perfume>(`${this.apiUrl}/${id}/abrir-decant`, {});
   }
 }

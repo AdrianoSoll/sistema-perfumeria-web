@@ -30,6 +30,9 @@ public class VentaController {
     @Autowired
     private VentaPdfService ventaPdfService;
 
+    @Autowired
+    private com.universidad.perfumeria.service.AuditoriaCorreoService auditoriaCorreoService;
+
     @GetMapping
     public List<Venta> listarVentas() {
         return ventaRepository.findAll();
@@ -79,4 +82,16 @@ public class VentaController {
             throw new IllegalArgumentException("La boleta con ID " + id + " no existe en el sistema.");
         }
     }
+
+    // Endpoint para disparar la auditoría y el envío de correo en vivo durante la sustentación
+    @PostMapping("/auditoria-cierre")
+    public ResponseEntity<?> ejecutarAuditoriaManual(@RequestParam(value = "correo", required = false) String correo) {
+        try {
+            return ResponseEntity.ok(auditoriaCorreoService.ejecutarAuditoriaYEnviarCorreo(correo));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error en la auditoría automática: " + e.getMessage());
+        }
+    }
+
 }
