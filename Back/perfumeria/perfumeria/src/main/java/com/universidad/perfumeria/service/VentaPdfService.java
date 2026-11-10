@@ -5,6 +5,7 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.universidad.perfumeria.model.DetalleVenta;
+import com.universidad.perfumeria.model.Perfume;
 import com.universidad.perfumeria.model.Venta;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Service;
@@ -49,19 +50,34 @@ public class VentaPdfService {
             tabla.addCell(celda);
         }
 
-        // Llenar datos de los perfumes vendidos
+        // Llenar datos de los perfumes o decants vendidos
         for (DetalleVenta detalle : venta.getDetalles()) {
+            Perfume p = detalle.getPerfume();
+            Double precioCobrado = detalle.getPrecioUnitario();
+            String tipoProducto = "(" + (p.getPresentacion() != null ? p.getPresentacion() : "Botella") + ")";
+
+            // Identificar si el precio cobrado corresponde a un Decant de 3ml, 5ml o 10ml
+            if (precioCobrado != null) {
+                if (p.getPrecioDecant3ml() != null && Math.abs(precioCobrado - p.getPrecioDecant3ml()) < 0.01) {
+                    tipoProducto = "(Decant 3ml)";
+                } else if (p.getPrecioDecant5ml() != null && Math.abs(precioCobrado - p.getPrecioDecant5ml()) < 0.01) {
+                    tipoProducto = "(Decant 5ml)";
+                } else if (p.getPrecioDecant10ml() != null && Math.abs(precioCobrado - p.getPrecioDecant10ml()) < 0.01) {
+                    tipoProducto = "(Decant 10ml)";
+                }
+            }
+
             tabla.addCell(String.valueOf(detalle.getCantidad()));
-            tabla.addCell(detalle.getPerfume().getNombre() + " - " + detalle.getPerfume().getMarca());
-            tabla.addCell("S/ " + detalle.getPrecioUnitario());
-            tabla.addCell("S/ " + detalle.getSubtotal());
+            tabla.addCell(p.getNombre() + " - " + p.getMarca() + " " + tipoProducto);
+            tabla.addCell("S/ " + String.format("%.2f", detalle.getPrecioUnitario()));
+            tabla.addCell("S/ " + String.format("%.2f", detalle.getSubtotal()));
         }
         document.add(tabla);
         document.add(new Paragraph(" "));
 
         // Total
         Font fontTotal = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, Color.RED);
-        Paragraph total = new Paragraph("TOTAL A PAGAR: S/ " + venta.getTotal(), fontTotal);
+        Paragraph total = new Paragraph("TOTAL A PAGAR: S/ " + String.format("%.2f", venta.getTotal()), fontTotal);
         total.setAlignment(Element.ALIGN_RIGHT);
         document.add(total);
 
