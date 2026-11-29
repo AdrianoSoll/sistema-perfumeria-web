@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from './api.config';
 
 export interface Perfume {
   id?: number;
   nombre: string;
   marca: string;
-  categoria?: string; // <-- AÑADIDO: Ahora se llama categoria
+  categoria?: string;
   presentacion: string;
   stock: number;
   precioCompra: number;
@@ -32,7 +33,7 @@ export interface PerfumePage {
   providedIn: 'root'
 })
 export class PerfumeService {
-  private apiUrl = 'http://localhost:8080/api/perfumes';
+  private apiUrl = `${API_BASE_URL}/perfumes`;
 
   constructor(private http: HttpClient) { }
 

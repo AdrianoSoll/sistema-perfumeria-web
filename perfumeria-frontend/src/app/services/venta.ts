@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../api.config';
 
 export interface DetalleVentaDTO {
   perfume: { id: number };
@@ -25,7 +26,7 @@ export interface EstadisticasDTO {
   providedIn: 'root'
 })
 export class VentaService {
-  private apiUrl = 'http://localhost:8080/api/ventas';
+  private apiUrl = `${API_BASE_URL}/ventas`;
 
   constructor(private http: HttpClient) { }
 
