@@ -1,4 +1,4 @@
-# Sistema Web de Gestión y Punto de Venta para Perfumería (Esencia Fina)
+# Sistema Web de Gestión y Punto de Venta para Perfumería
 
 Sistema Full Stack empresarial diseñado para la administración integral de una perfumería especializada en fragancias **Árabes, de Diseñador y Nicho**, con soporte dual para la venta de **botellas selladas** y **fraccionamiento en Decants (3ml, 5ml y 10ml)**, control transaccional de inventario y auditoría nocturna automatizada.
 
